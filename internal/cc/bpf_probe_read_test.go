@@ -13,6 +13,28 @@ import (
 func TestEmitProbeRead(t *testing.T) {
 	c := prepareCompiler(t)
 
+	t.Run("result in a caller-saved register", func(t *testing.T) {
+		defer c.reset()
+
+		// With r6-r8 taken, the result goes to r5, which is in use but
+		// mustn't be restored over the result.
+		for _, reg := range []asm.Register{asm.R5, asm.R6, asm.R7, asm.R8} {
+			c.regalloc.MarkUsed(reg)
+		}
+
+		c.emitProbeRead([]pendingOffset{{offset: 16, deref: true}}, asm.R5)
+		test.AssertEqualSlice(t, c.insns, asm.Instructions{
+			asm.Mov.Reg(r3, asm.R5),
+			asm.Add.Imm(r3, 16),
+			asm.Mov.Imm(r2, 8),
+			asm.Mov.Reg(r1, rfp),
+			asm.Add.Imm(r1, -8),
+			asm.FnProbeReadKernel.Call(),
+			asm.LoadMem(asm.R5, rfp, -8, dword),
+		})
+		test.AssertTrue(t, c.regalloc.IsUsed(asm.R5))
+	})
+
 	t.Run("addr only", func(t *testing.T) {
 		defer c.reset()
 

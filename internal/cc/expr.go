@@ -280,3 +280,19 @@ func (c *compiler) popUsedCallerSavedRegsN(n int) {
 func (c *compiler) popUsedCallerSavedRegs() {
 	c.popUsedCallerSavedRegsN(5)
 }
+
+// saveCallerSavedRegsBut saves the caller-saved registers in use, but dst,
+// which gets the result of the calls: restoring it would overwrite the
+// result. The returned func restores them.
+func (c *compiler) saveCallerSavedRegsBut(dst asm.Register) (restore func()) {
+	used := c.regalloc.IsUsed(dst)
+	c.regalloc.Free(dst)
+	c.pushUsedCallerSavedRegs()
+
+	return func() {
+		c.popUsedCallerSavedRegs()
+		if used {
+			c.regalloc.MarkUsed(dst)
+		}
+	}
+}

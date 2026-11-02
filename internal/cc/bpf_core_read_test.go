@@ -162,6 +162,24 @@ func TestEmitCoreRead(t *testing.T) {
 		})
 	})
 
+	t.Run("result in a caller-saved register", func(t *testing.T) {
+		defer resetCompilerCoreRead(c)
+
+		c.regalloc.MarkUsed(asm.R5)
+
+		val := prepareExprVal(t, c, "skb->dev->ifindex")
+		err := c.emitCoreRead(val.offsets, asm.R5)
+		test.AssertNoErr(t, err)
+
+		// r5 gets the result: it's neither saved nor restored.
+		for _, ins := range c.insns {
+			isStackSlot := ins.Src == rfp || ins.Dst == rfp
+			test.AssertFalse(t, isStackSlot && (ins.Src == asm.R5 || ins.Dst == asm.R5))
+		}
+		test.AssertEqual(t, c.insns[len(c.insns)-1], asm.LoadMem(asm.R5, r0, 224, asm.Word))
+		test.AssertTrue(t, c.regalloc.IsUsed(asm.R5))
+	})
+
 	t.Run("r5 in use", func(t *testing.T) {
 		defer resetCompilerCoreRead(c)
 

@@ -78,8 +78,7 @@ func (c *compiler) coreReadByProbeRead(offset int64, reg asm.Register, lastIdx b
 func (c *compiler) emitCoreRead(offsets []pendingOffset, reg asm.Register) error {
 	// The verifier takes R1-R5 as clobbered after the kfunc call even if it's
 	// bpf_fastcall: that only lets it drop spills and fills the prog does.
-	c.pushUsedCallerSavedRegs()
-	defer c.popUsedCallerSavedRegs()
+	defer c.saveCallerSavedRegsBut(reg)()
 
 	immReg := asm.R1
 	if reg != immReg {
