@@ -142,12 +142,8 @@ func TestEmitCoreRead(t *testing.T) {
 	c := prepareCompilerCoreRead(t)
 	c.memMode = MemoryReadModeCoreRead
 
-	t.Run("rdonly cast fastcall", func(t *testing.T) {
-		c.rdonlyCastFastcall = true
-		defer func() {
-			c.rdonlyCastFastcall = false
-			resetCompilerCoreRead(c)
-		}()
+	t.Run("rdonly cast", func(t *testing.T) {
+		defer resetCompilerCoreRead(c)
 
 		val := prepareExprVal(t, c, "skb->dev->ifindex")
 		offsets := val.offsets
@@ -164,6 +160,20 @@ func TestEmitCoreRead(t *testing.T) {
 			bpfKfuncCall(bpfRdonlyCastKfuncID),
 			asm.LoadMem(r8, r0, 224, asm.Word),
 		})
+	})
+
+	t.Run("r5 in use", func(t *testing.T) {
+		defer resetCompilerCoreRead(c)
+
+		// Even with bpf_fastcall, the verifier takes R1-R5 as clobbered by
+		// the kfunc call, so a value in R5 has to be saved around it.
+		c.regalloc.registers[asm.R5] = true
+
+		val := prepareExprVal(t, c, "skb->dev->ifindex")
+		err := c.emitCoreRead(val.offsets, r8)
+		test.AssertNoErr(t, err)
+		test.AssertEqualSlice(t, c.insns[:1], asm.Instructions{asm.StoreMem(rfp, -16, asm.R5, dword)})
+		test.AssertEqualSlice(t, c.insns[len(c.insns)-1:], asm.Instructions{asm.LoadMem(asm.R5, rfp, -16, dword)})
 	})
 
 	t.Run("addr only", func(t *testing.T) {
@@ -349,9 +359,6 @@ func TestEmitCoreRead(t *testing.T) {
 
 	t.Run("last is u64", func(t *testing.T) {
 		defer resetCompilerCoreRead(c)
-
-		c.rdonlyCastFastcall = true
-		defer func() { c.rdonlyCastFastcall = false }()
 
 		c.regalloc.registers[r0] = true
 		c.regalloc.registers[r1] = true
