@@ -451,7 +451,7 @@ func (f *Flags) checkKmultiArgAccess() error {
 		if slices.Contains(arg.vars, cc.RetvalName) {
 			return fmt.Errorf("kprobe.multi does not support %s in --filter-arg", cc.RetvalName)
 		}
-		if len(arg.vars) != 1 || arg.vars[0] != argName {
+		if !usesOnlyArg(arg.vars, arg.current, argName) {
 			return fmt.Errorf("kmulti --filter-arg '%s' must use only trace arg '%s'", arg.expr, argName)
 		}
 	}
@@ -459,7 +459,7 @@ func (f *Flags) checkKmultiArgAccess() error {
 		if slices.Contains(arg.vars, cc.RetvalName) {
 			return fmt.Errorf("kprobe.multi does not support %s in --output-arg", cc.RetvalName)
 		}
-		if len(arg.vars) != 1 || arg.vars[0] != argName {
+		if !usesOnlyArg(arg.vars, arg.current, argName) {
 			return fmt.Errorf("kmulti --output-arg '%s' must use only trace arg '%s'", arg.expr, argName)
 		}
 	}
@@ -472,6 +472,15 @@ func (f *Flags) checkKmultiArgAccess() error {
 	}
 
 	return nil
+}
+
+// usesOnlyArg reports whether an expression of vars reads only the trace arg
+// name, if any, besides current, which every traced func has.
+func usesOnlyArg(vars []string, current bool, name string) bool {
+	if len(vars) == 0 {
+		return current
+	}
+	return len(vars) == 1 && vars[0] == name
 }
 
 func (f *Flags) checkMultiExitFilterConflict() error {

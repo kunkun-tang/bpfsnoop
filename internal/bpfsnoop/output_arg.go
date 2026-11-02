@@ -39,9 +39,10 @@ type funcArgumentOutput struct {
 	size         int
 	trueDataSize int
 
-	vars   []string
-	maps   map[cc.BPFMapID]cc.BPFMap
-	mapIDs []cc.BPFMapID
+	vars    []string
+	current bool // uses current
+	maps    map[cc.BPFMapID]cc.BPFMap
+	mapIDs  []cc.BPFMapID
 
 	isNumPtr bool
 	isStr    bool
@@ -79,8 +80,9 @@ func prepareArgOutput(expr string) (funcArgumentOutput, error) {
 	}
 
 	arg.vars = analysis.Vars
+	arg.current = analysis.Current
 	arg.mapIDs = analysis.Maps
-	if len(arg.vars) == 0 && len(analysis.Maps) == 0 {
+	if len(arg.vars) == 0 && len(analysis.Maps) == 0 && !analysis.Current {
 		return arg, fmt.Errorf("'%s' has no var names", arg.expr)
 	}
 

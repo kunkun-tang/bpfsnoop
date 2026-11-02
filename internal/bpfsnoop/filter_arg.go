@@ -26,11 +26,12 @@ type argumentFilter struct {
 }
 
 type funcArgument struct {
-	expr   string
-	vars   []string
-	retval bool
-	mapIDs []cc.BPFMapID
-	maps   map[cc.BPFMapID]cc.BPFMap
+	expr    string
+	vars    []string
+	current bool // uses current
+	retval  bool
+	mapIDs  []cc.BPFMapID
+	maps    map[cc.BPFMapID]cc.BPFMap
 }
 
 func getTypeDescFrom(s string) (string, error) {
@@ -60,8 +61,9 @@ func prepareFuncArgument(expr string) (funcArgument, error) {
 		return arg, fmt.Errorf("failed to extract var names from %s: %w", expr, err)
 	}
 	arg.vars = analysis.Vars
+	arg.current = analysis.Current
 	arg.mapIDs = analysis.Maps
-	if len(arg.vars) == 0 && len(analysis.Maps) == 0 {
+	if len(arg.vars) == 0 && len(analysis.Maps) == 0 && !analysis.Current {
 		return arg, fmt.Errorf("'%s' has no var names", expr)
 	}
 	arg.retval = slices.Contains(arg.vars, cc.RetvalName)
