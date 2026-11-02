@@ -149,6 +149,10 @@ func (c *compiler) evaluateName(expr *cc.Expr) (exprValue, error) {
 	// Look up variable
 	idx := slices.Index(c.vars, expr.Text)
 	if idx == -1 {
+		if expr.Text == CurrentName {
+			return c.evaluateCurrent()
+		}
+
 		// Not a variable, might be an enum
 		return newEnumMaybe(expr.Text), nil
 	}

@@ -25,11 +25,14 @@ func isBuiltinVar(name string) bool {
 
 // ExprAnalysis contains the parser-facing form and variable metadata for an
 // expression. RetvalCast is empty when the expression doesn't use $retval.
+// Current is set when it uses current, which isn't in Vars: unlike params,
+// every traced func has it.
 type ExprAnalysis struct {
 	CompilerExpr string
 	Vars         []string
 	Maps         []BPFMapID
 	RetvalCast   string
+	Current      bool
 	retvalExpr   *c2go.Expr
 }
 
@@ -138,6 +141,10 @@ func AnalyzeExpr(expr string) (ExprAnalysis, error) {
 			name := v.Text
 			if name == retvalCompilerName {
 				name = RetvalName
+			}
+			if name == CurrentName {
+				analysis.Current = true
+				return
 			}
 			if !isBuiltinVar(name) {
 				names = append(names, name)
