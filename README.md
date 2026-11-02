@@ -17,6 +17,8 @@ See [Typed return values](docs/retval.md) for using `$retval` in argument expres
 
 See [BPF arena memory](docs/arena.md) for reading BPF arena memory with `arena()`.
 
+See [The current task](docs/current.md) for using the current task in argument expressions.
+
 For AI-agent integration, see [bpfsnoop MCP server](docs/mcp.md).
 
 ## Acknowledgments
