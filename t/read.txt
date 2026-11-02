@@ -8,3 +8,10 @@ name: read::bpf_prog_active
 tag: read
 test: --read "*(int *)0x$(grep bpf_prog_active /proc/kallsyms | awk '{print $1}')"
 match: (int)'*(int *)0x
+---
+
+# the current task, which is bpfsnoop's own
+name: read::current
+tag: read
+test: --read 'str(current->comm)'
+match: 'str(current->comm)'="bpfsnoop"

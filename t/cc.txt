@@ -147,3 +147,32 @@ tag: cc,fnarg,xdp
 test: -k generic_xdp_install --filter-arg '(unsigned long long)dev > 0xffffffff' --output-arg 'dev->ifindex'
 match: 'dev->ifindex'=1
 trigger: ./xdpcrc -d lo
+
+---
+
+# output fields of the current task, which isn't a param
+name: cc::current
+tag: cc,fnarg
+test: -k security_file_open --filter-comm cat --output-arg 'str(current->comm)' --output-arg 'current->pid == current->tgid' --limit-events 1
+match: (array(char[16]))'str(current->comm)'="cat", (pid_t)'current->pid == current->tgid'=1
+trigger: cat /proc/self/comm
+
+---
+
+# filter by the current task
+name: cc::current-filter
+tag: cc,fnarg
+test: -k security_file_open --filter-arg 'current->comm[0] == 0x63 && current->comm[1] == 0x61 && current->comm[2] == 0x74 && current->comm[3] == 0' --output-arg 'str(current->comm)' --limit-events 1
+match: (array(char[16]))'str(current->comm)'="cat"
+trigger: cat /proc/self/comm
+
+---
+
+# current with kprobe.multi, besides the typed arg; icmp_rcv may run in ping
+# or in ksoftirqd, so match any comm
+name: cc::current-kmulti
+tag: cc,fnarg,pkt,multi
+feature: kprobe.multi
+test: -k '(m)icmp_rcv:(struct sk_buff *)skb' --filter-pkt 'host 127.0.0.1' --output-arg 'skb->len' --output-arg 'str(current->comm)' --limit-events 1
+match: (array(char[16]))'str(current->comm)'="
+trigger: ping -c 1 -s 64 127.0.0.1
